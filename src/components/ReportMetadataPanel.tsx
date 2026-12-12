@@ -145,6 +145,23 @@ export const ReportMetadataPanel: React.FC<ReportMetadataPanelProps> = ({
 
         <div>
           <label
+            htmlFor="meta-project-code"
+            className="block text-xs font-medium text-slate-700 mb-1"
+          >
+            Kode Proyek (Nama File PDF)
+          </label>
+          <input
+            id="meta-project-code"
+            type="text"
+            value={metadata.projectCode ?? ''}
+            onChange={(e) => handleStringField('projectCode', e.target.value)}
+            className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-sm font-mono uppercase bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0F4C81]/20 focus:border-[#0F4C81]"
+            placeholder="CRG"
+          />
+        </div>
+
+        <div>
+          <label
             htmlFor="meta-project-name"
             className="block text-xs font-medium text-slate-700 mb-1"
           >
