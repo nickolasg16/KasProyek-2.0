@@ -29,7 +29,7 @@ import {
 } from '../utils/expenseLogic';
 import { compressReceiptImage } from '../utils/imageUtils';
 import { downloadWordForGoogleDocs } from '../utils/wordExport';
-import { downloadA4Pdf } from '../utils/pdfExport';
+import { buildKbsFileName, downloadA4Pdf } from '../utils/pdfExport';
 import { ReceiptLightbox, type LightboxItemInfo } from './ReceiptLightbox';
 
 interface DocumentPreviewProps {
@@ -472,6 +472,19 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
     [summary, activeSubReport]
   );
 
+  const exportItems = useMemo(
+    () => activeExportSummary.subReports.flatMap((sub) => sub.items),
+    [activeExportSummary]
+  );
+  const exportPeriodCode = useMemo(() => {
+    const codes = [...new Set(exportItems.map((item) => item.ketCode?.trim()).filter(Boolean))];
+    return codes.length ? codes.join(' & ') : activeExportSummary.metadata.periodLabel;
+  }, [exportItems, activeExportSummary.metadata.periodLabel]);
+  const latestExpenseDate = useMemo(
+    () => exportItems.reduce((latest, item) => (item.date > latest ? item.date : latest), ''),
+    [exportItems]
+  );
+
   const handleInspectPhoto = (item: NumberedExpenseItem) => {
     if (!item.receiptImage) return;
     setLightboxPhoto({
@@ -497,7 +510,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       const fileName = await downloadA4Pdf(
         containerRef.current,
         activeExportSummary.metadata.documentTitle,
-        (msg) => setPdfProgress(msg)
+        (msg) => setPdfProgress(msg),
+        buildKbsFileName(
+          activeExportSummary.metadata.projectCode || 'PROYEK',
+          exportPeriodCode,
+          latestExpenseDate
+        )
       );
       setDownloadNotice(
         `File PDF "${fileName}" berhasil diunduh. Format tampilan identik 1-ke-1 dengan Pratinjau A4.`
@@ -729,6 +747,28 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
 
       {/* A4 Sheets */}
       <div ref={containerRef} className="print-only-container space-y-6 sm:space-y-8">
+        <article className="a4-sheet a4-cover relative isolate overflow-hidden mx-auto w-full max-w-[820px] text-slate-950">
+          <div className="a4-cover-waves" aria-hidden="true" />
+          <div className="relative z-10 flex min-h-[1080px] flex-col justify-between p-10 sm:p-14">
+            <div className="text-center">
+              <p className="text-sm font-bold tracking-[0.08em] uppercase">{activeExportSummary.metadata.projectName}</p>
+              <p className="mt-2 text-xs tracking-[0.18em] text-slate-600">LAPORAN ADMINISTRASI PROYEK</p>
+            </div>
+            <div className="py-16">
+              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#176B9B]">Laporan Keuangan</p>
+              <h1 className="mt-4 text-5xl sm:text-6xl font-extrabold leading-[1.02] tracking-tight">LAPORAN<br/>KAS PROYEK</h1>
+              <div className="mt-8 h-1.5 w-20 rounded-full bg-[#58B2E6]" />
+              <p className="mt-6 text-lg font-semibold">{exportPeriodCode}</p>
+              <p className="mt-2 text-sm text-slate-700">{activeExportSummary.metadata.periodLabel}</p>
+              <p className="mt-1 text-sm font-medium text-slate-700">Kode Proyek: {activeExportSummary.metadata.projectCode || '—'}</p>
+            </div>
+            <div className="border-t border-slate-900/15 pt-5 text-sm">
+              <p className="font-semibold">Disusun oleh</p>
+              <p className="mt-1">{activeExportSummary.metadata.picName}</p>
+              <p className="mt-5 text-xs text-slate-600">Tanggal transaksi terakhir: {latestExpenseDate ? latestExpenseDate.split('-').reverse().join('.') : '—'}</p>
+            </div>
+          </div>
+        </article>
         {(filter === 'all' || filter === 'rekap') && (
           <article className="a4-sheet bg-white border border-slate-300 shadow-sm mx-auto w-full max-w-[820px] p-4 sm:p-8 lg:p-10 text-slate-900">
             <div className="text-center border-b-2 border-[#0F4C81] pb-4">

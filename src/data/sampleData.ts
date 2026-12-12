@@ -2,6 +2,7 @@ import type { ExpenseItem, ReportMetadata } from '../types/report';
 
 export const DEFAULT_METADATA: ReportMetadata = {
   projectName: 'Proyek Gudang Cargo Bali',
+  projectCode: 'CRG',
   mesLocation: 'Mes Karyawan Andakasa (K17 A)',
   periodLabel: '05 Desember – 09 Desember 2026',
   periodMode: 'auto',
