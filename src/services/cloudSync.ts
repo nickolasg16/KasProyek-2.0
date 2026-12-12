@@ -6,7 +6,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -25,20 +24,20 @@ import {
   hasValidReceiptImagePayload,
   sanitizeFirestoreId,
 } from '../utils/cloudPayload';
+import { chunkByLimits } from '../utils/batchChunks';
 import { db, handleFirestoreError, OperationType } from './firebase';
 
 export const DEFAULT_REPORT_ID = 'utama';
 
 interface BatchCommitUnit {
+  bytes: number;
   run: (batch: WriteBatch) => void;
 }
 
 async function commitInChunks(units: BatchCommitUnit[], path: string): Promise<void> {
-  const CHUNK_SIZE = 400;
-  for (let i = 0; i < units.length; i += CHUNK_SIZE) {
+  for (const chunk of chunkByLimits(units)) {
     const batch = writeBatch(db);
-    const slice = units.slice(i, i + CHUNK_SIZE);
-    for (const unit of slice) {
+    for (const unit of chunk) {
       unit.run(batch);
     }
     try {
@@ -47,6 +46,17 @@ async function commitInChunks(units: BatchCommitUnit[], path: string): Promise<v
       handleFirestoreError(error, OperationType.WRITE, path);
     }
   }
+}
+
+const WRITE_OVERHEAD_BYTES = 1000;
+
+function estimateBytes(fields: object): number {
+  return JSON.stringify(fields).length + WRITE_OVERHEAD_BYTES;
+}
+
+// Rules deployed before periodMode existed reject it; callers then retry without it.
+function isRejectedPeriodMode(error: unknown, metadata: ReportMetadata): boolean {
+  return Boolean(metadata.periodMode) && String(error).includes('insufficient permissions');
 }
 
 export function subscribeToCloudReport(
@@ -74,6 +84,8 @@ export function subscribeToCloudReport(
         picName: String(data.picName ?? ''),
         financeName: String(data.financeName ?? ''),
         openingBalance: Number(data.openingBalance ?? 2000000),
+        // Reports saved before the mode was stored are treated as automatic.
+        periodMode: data.periodMode === 'manual' ? 'manual' : 'auto',
       });
     },
     (error) => {
@@ -87,8 +99,7 @@ export function subscribeToCloudReport(
 
   const itemsQuery = query(
     collection(db, 'users', uid, 'reports', DEFAULT_REPORT_ID, 'items'),
-    where('ownerId', '==', uid),
-    limit(200)
+    where('ownerId', '==', uid)
   );
 
   const unsubItems = onSnapshot(
@@ -161,7 +172,7 @@ export async function saveWorkspaceToCloud(
   let existingItemsSnap;
   try {
     existingItemsSnap = await getDocs(
-      query(itemsCol, where('ownerId', '==', uid), limit(200))
+      query(itemsCol, where('ownerId', '==', uid))
     );
   } catch (error) {
     handleFirestoreError(
@@ -180,6 +191,7 @@ export async function saveWorkspaceToCloud(
 
   if (!userSnap.exists()) {
     units.push({
+      bytes: estimateBytes({}),
       run: (batch) =>
         batch.set(userRef, {
           uid,
@@ -192,6 +204,7 @@ export async function saveWorkspaceToCloud(
     });
   } else {
     units.push({
+      bytes: estimateBytes({}),
       run: (batch) =>
         batch.update(userRef, {
           displayName: cleanDisplayName,
@@ -204,6 +217,7 @@ export async function saveWorkspaceToCloud(
   const reportFields = buildReportFields(metadata);
   if (!reportSnap.exists()) {
     units.push({
+      bytes: estimateBytes(reportFields),
       run: (batch) =>
         batch.set(reportRef, {
           id: DEFAULT_REPORT_ID,
@@ -215,6 +229,7 @@ export async function saveWorkspaceToCloud(
     });
   } else {
     units.push({
+      bytes: estimateBytes(reportFields),
       run: (batch) =>
         batch.update(reportRef, {
           ...reportFields,
@@ -223,7 +238,7 @@ export async function saveWorkspaceToCloud(
     });
   }
 
-  const normalizedItems: ExpenseItem[] = items.slice(0, 200).map((it) => ({
+  const normalizedItems: ExpenseItem[] = items.map((it) => ({
     ...it,
     id: sanitizeFirestoreId(it.id, 'item'),
   }));
@@ -233,6 +248,7 @@ export async function saveWorkspaceToCloud(
   for (const existingDoc of existingItemsSnap.docs) {
     if (!nextIds.has(existingDoc.id)) {
       units.push({
+        bytes: WRITE_OVERHEAD_BYTES,
         run: (batch) => batch.delete(existingDoc.ref),
       });
     }
@@ -243,6 +259,7 @@ export async function saveWorkspaceToCloud(
     const fields = buildItemFields(item);
     if (existingIds.has(item.id)) {
       units.push({
+        bytes: estimateBytes(fields),
         run: (batch) =>
           batch.update(itemRef, {
             ...fields,
@@ -255,6 +272,7 @@ export async function saveWorkspaceToCloud(
       });
     } else {
       units.push({
+        bytes: estimateBytes(fields),
         run: (batch) =>
           batch.set(itemRef, {
             id: item.id,
@@ -268,7 +286,12 @@ export async function saveWorkspaceToCloud(
     }
   }
 
-  await commitInChunks(units, `users/${uid}/reports/${DEFAULT_REPORT_ID}`);
+  try {
+    await commitInChunks(units, `users/${uid}/reports/${DEFAULT_REPORT_ID}`);
+  } catch (error) {
+    if (!isRejectedPeriodMode(error, metadata)) throw error;
+    return saveWorkspaceToCloud(user, { ...metadata, periodMode: undefined }, items);
+  }
   return normalizedItems;
 }
 
@@ -283,6 +306,9 @@ export async function updateCloudReportMetadata(
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
+    if (isRejectedPeriodMode(error, metadata)) {
+      return updateCloudReportMetadata(uid, { ...metadata, periodMode: undefined });
+    }
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
@@ -374,12 +400,12 @@ export async function replaceCloudItems(uid: string, items: ExpenseItem[]): Prom
 
   let existingSnap;
   try {
-    existingSnap = await getDocs(query(itemsCol, where('ownerId', '==', uid), limit(200)));
+    existingSnap = await getDocs(query(itemsCol, where('ownerId', '==', uid)));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
   }
 
-  const normalized = items.slice(0, 200).map((it) => ({
+  const normalized = items.map((it) => ({
     ...it,
     id: sanitizeFirestoreId(it.id, 'item'),
   }));
@@ -389,7 +415,7 @@ export async function replaceCloudItems(uid: string, items: ExpenseItem[]): Prom
   const units: BatchCommitUnit[] = [];
   for (const docSnap of existingSnap.docs) {
     if (!nextIds.has(docSnap.id)) {
-      units.push({ run: (batch) => batch.delete(docSnap.ref) });
+      units.push({ bytes: WRITE_OVERHEAD_BYTES, run: (batch) => batch.delete(docSnap.ref) });
     }
   }
   for (const item of normalized) {
@@ -397,6 +423,7 @@ export async function replaceCloudItems(uid: string, items: ExpenseItem[]): Prom
     const fields = buildItemFields(item);
     if (existingIds.has(item.id)) {
       units.push({
+        bytes: estimateBytes(fields),
         run: (batch) =>
           batch.update(itemRef, {
             ...fields,
@@ -409,6 +436,7 @@ export async function replaceCloudItems(uid: string, items: ExpenseItem[]): Prom
       });
     } else {
       units.push({
+        bytes: estimateBytes(fields),
         run: (batch) =>
           batch.set(itemRef, {
             id: item.id,

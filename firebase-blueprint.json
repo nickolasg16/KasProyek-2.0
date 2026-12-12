@@ -103,6 +103,11 @@
           "type": "number",
           "description": "Opening petty cash balance in IDR (0 or positive)."
         },
+        "periodMode": {
+          "type": "string",
+          "enum": ["auto", "manual"],
+          "description": "Whether the period label follows the transaction dates."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

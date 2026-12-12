@@ -1,3 +1,5 @@
+import type { ReportMetadata } from '../types/report';
+
 export function computeAutoPeriodLabel(items: { date: string }[]): string {
   if (!items || items.length === 0) {
     const now = new Date();
@@ -58,4 +60,11 @@ export function computeAutoPeriodLabel(items: { date: string }[]): string {
   }
 
   return `${dayMinStr} ${minMonthStr} ${pMin.year} – ${dayMaxStr} ${maxMonthStr} ${pMax.year}`;
+}
+
+/** Metadata as it should be displayed: in auto mode the label follows the transaction dates. */
+export function withEffectivePeriod(metadata: ReportMetadata, items: { date: string }[]): ReportMetadata {
+  if (metadata.periodMode !== 'auto') return metadata;
+  const periodLabel = computeAutoPeriodLabel(items);
+  return periodLabel === metadata.periodLabel ? metadata : { ...metadata, periodLabel };
 }
