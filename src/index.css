@@ -140,3 +140,59 @@
     break-after: auto;
   }
 }
+
+
+/* Editorial A4 report styling */
+.a4-sheet {
+  box-sizing: border-box;
+  background: #fff;
+  color: #17212b;
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+.a4-sheet h3,
+.a4-sheet h4 { letter-spacing: -0.015em; }
+.a4-sheet table { border-color: #d9e0e5; line-height: 1.45; }
+.a4-sheet th { font-weight: 650; }
+.a4-sheet thead { display: table-header-group; }
+.a4-sheet tr { break-inside: avoid; page-break-inside: avoid; }
+
+.a4-cover {
+  aspect-ratio: 210 / 297;
+  min-height: 1080px;
+  background: #f7f1df;
+}
+.a4-cover-waves {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 45% 72% at -4% 12%, #63b5e5 0 58%, transparent 59%),
+    radial-gradient(ellipse 45% 72% at 3% 15%, #f7f1df 0 42%, transparent 43%),
+    radial-gradient(ellipse 62% 48% at 105% 38%, #63b5e5 0 57%, transparent 58%),
+    radial-gradient(ellipse 62% 48% at 105% 42%, #f7f1df 0 42%, transparent 43%),
+    radial-gradient(ellipse 90% 24% at 35% 105%, #63b5e5 0 58%, transparent 59%),
+    #f7f1df;
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body {
+    background: #fff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .a4-sheet {
+    width: 210mm !important;
+    max-width: none !important;
+    min-height: 297mm !important;
+    padding: 12mm 14mm !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+  .a4-cover { padding: 0 !important; min-height: 297mm !important; }
+  .a4-cover > div { min-height: 297mm !important; padding: 18mm !important; }
+  .a4-sheet:last-child { page-break-after: auto; break-after: auto; }
+}
