@@ -22,7 +22,8 @@ import { computeUnifiedReport, formatRupiah } from './utils/expenseLogic';
 import { createGoogleDocsReport } from './utils/googleDocsBuilder';
 import { diagnoseAuthError, type AuthDiagnostic } from './utils/authDiagnostics';
 import { sanitizeFirestoreId } from './utils/cloudPayload';
-import { computeAutoPeriodLabel } from './utils/periodUtils';
+import { withEffectivePeriod } from './utils/periodUtils';
+import { loadDraft, saveDraft } from './utils/draftStorage';
 import {
   getAccessToken,
   googleSignIn,
@@ -185,16 +186,32 @@ export default function App() {
     };
   }, [authReady, uid, emailVerified]);
 
-  const summary = useMemo(() => {
-    let effectiveMetadata = metadata;
-    if (metadata.periodMode === 'auto') {
-      const autoLabel = computeAutoPeriodLabel(items);
-      if (autoLabel !== metadata.periodLabel) {
-        effectiveMetadata = { ...metadata, periodLabel: autoLabel };
+  // Restore work kept on this device, unless the cloud copy has already arrived.
+  const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    void loadDraft().then((draft) => {
+      if (draft && !cloudHasReportRef.current) {
+        setMetadata(draft.metadata);
+        setItems(draft.items);
+        setUnmatchedPhotos(draft.unmatchedPhotos);
       }
-    }
-    return computeUnifiedReport(items, effectiveMetadata);
-  }, [items, metadata]);
+      setDraftReady(true);
+    });
+  }, []);
+
+  // Keep a copy on this device while the cloud does not hold the report.
+  useEffect(() => {
+    if (!draftReady || cloudHasReportRef.current) return;
+    const timer = window.setTimeout(() => {
+      void saveDraft({ metadata, items, unmatchedPhotos });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [draftReady, metadata, items, unmatchedPhotos]);
+
+  const summary = useMemo(
+    () => computeUnifiedReport(items, withEffectivePeriod(metadata, items)),
+    [items, metadata]
+  );
 
   const totalPreviewPages = useMemo(
     () =>

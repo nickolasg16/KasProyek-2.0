@@ -73,3 +73,8 @@ test('Dirty Dozen security guards are enforced inside firestore.rules', () => {
   assert.match(rules, /getAfter\(/);
   assert.match(rules, /get\(/);
 });
+
+test('report rules accept the optional period mode and nothing else for it', () => {
+  const rules = fs.readFileSync(rulesPath, 'utf8');
+  assert.match(rules, /data\.periodMode in \['auto', 'manual'\]/);
+});

@@ -72,6 +72,7 @@ export function buildReportFields(metadata: ReportMetadata) {
     picName: clampString(metadata.picName, BLUEPRINT_LIMITS.PERSON_NAME_MAX, 'PIC Proyek'),
     financeName: clampString(metadata.financeName, BLUEPRINT_LIMITS.PERSON_NAME_MAX, 'Finance'),
     openingBalance: normalizeNonNegativeBalance(metadata.openingBalance),
+    ...(metadata.periodMode ? { periodMode: metadata.periodMode } : {}),
   };
 }
 
