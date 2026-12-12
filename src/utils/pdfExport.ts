@@ -3,8 +3,8 @@ import html2canvas from 'html2canvas';
 
 export function buildKbsFileName(projectCode: string, periodCode: string, latestExpenseDate: string): string {
   const safePart = (value: string, fallback: string) =>
-    value.trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\\s+/g, ' ').replace(/^-+|-+$/g, '') || fallback;
-  const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(latestExpenseDate)
+    value.trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').replace(/^-+|-+$/g, '') || fallback;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(latestExpenseDate)
     ? latestExpenseDate.split('-').reverse().join('.')
     : safePart(latestExpenseDate, 'TANPA-TANGGAL');
   return `LAP KBS - ${safePart(projectCode.toUpperCase(), 'PROYEK')} - (${safePart(periodCode, 'PERIODE')}) - ${date}.pdf`;
@@ -72,7 +72,8 @@ export function createColorConverter() {
 export async function downloadA4Pdf(
   containerEl: HTMLElement,
   title: string,
-  onProgress?: PdfExportProgressCallback
+  onProgress?: PdfExportProgressCallback,
+  fileNameOverride?: string
 ): Promise<string> {
   const sheets = Array.from(containerEl.querySelectorAll<HTMLElement>('.a4-sheet'));
   if (sheets.length === 0) {
