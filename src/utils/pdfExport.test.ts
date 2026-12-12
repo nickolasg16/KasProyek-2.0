@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPdfFileName, createColorConverter } from './pdfExport';
+import { buildKbsFileName, buildPdfFileName, createColorConverter } from './pdfExport';
 
 test('buildPdfFileName normalizes Indonesian title into clean .pdf filename', () => {
   assert.equal(
@@ -9,6 +9,17 @@ test('buildPdfFileName normalizes Indonesian title into clean .pdf filename', ()
   );
   assert.equal(buildPdfFileName('   '), 'laporan-pengeluaran-kas.pdf');
   assert.equal(buildPdfFileName('123 Proyek-Cargo!'), '123-proyek-cargo.pdf');
+});
+
+test('buildKbsFileName uses project code, KET period label, and latest expense date', () => {
+  assert.equal(
+    buildKbsFileName('crg', 'K17 & K17 A', '2026-12-11'),
+    'LAP KBS - CRG - (K17 & K17 A) - 11.12.2026.pdf'
+  );
+  assert.equal(
+    buildKbsFileName('', '', ''),
+    'LAP KBS - PROYEK - (PERIODE) - TANPA-TANGGAL.pdf'
+  );
 });
 
 test('createColorConverter safely passes through non-modern colors', () => {
