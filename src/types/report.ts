@@ -22,6 +22,7 @@ export type PeriodMode = 'auto' | 'manual';
 
 export interface ReportMetadata {
   projectName: string;
+  projectCode?: string;
   mesLocation: string;
   periodLabel: string;
   periodMode?: PeriodMode;
