@@ -1,0 +1,257 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner profile storing verified user identity and active cloud report pointer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 320,
+          "description": "Verified Google account email."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "activeReportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Default cloud report identifier for cross-device sync."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "email", "activeReportId", "createdAt", "updatedAt"]
+    },
+    "ExpenseReport": {
+      "title": "ExpenseReport",
+      "description": "Header metadata for a 3-in-1 cash expense and reimbursement report synced across devices.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Report document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "documentTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Title of the 3-in-1 report."
+        },
+        "projectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Project name."
+        },
+        "mesLocation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Mess / off-project location."
+        },
+        "periodLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Reporting period label."
+        },
+        "picName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Person in charge (PIC)."
+        },
+        "financeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Finance staff name."
+        },
+        "openingBalance": {
+          "type": "number",
+          "description": "Opening petty cash balance in IDR (0 or positive)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "documentTitle",
+        "projectName",
+        "mesLocation",
+        "periodLabel",
+        "picName",
+        "financeName",
+        "openingBalance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExpenseReportItem": {
+      "title": "ExpenseReportItem",
+      "description": "Individual transaction item and optional compressed receipt photo belonging to a report.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Expense item ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent report document ID."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Transaction date in YYYY-MM-DD format."
+        },
+        "referenceNo": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Receipt or reference number."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Expense memo or description."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Expense category."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Expense amount in IDR (> 0)."
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["proyek", "mes"],
+          "maxLength": 10,
+          "description": "Whether the expense belongs to project or mess/off-project."
+        },
+        "ketCode": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional KET grouping code."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Optional payment method."
+        },
+        "receiptImage": {
+          "type": "string",
+          "maxLength": 450000,
+          "description": "Optional compressed receipt photo Data URL."
+        },
+        "receiptFileName": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional uploaded receipt image filename."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "reportId",
+        "date",
+        "referenceNo",
+        "description",
+        "category",
+        "amount",
+        "scope",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private owner profile document (PII isolated to owner only)."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/ExpenseReport"
+      },
+      "description": "Cloud-synced cash expense report metadata owned by userId."
+    },
+    "/users/{userId}/reports/{reportId}/items/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/ExpenseReportItem"
+      },
+      "description": "Subcollection of individual expense transactions and compressed receipt photos for a report."
+    }
+  }
+}

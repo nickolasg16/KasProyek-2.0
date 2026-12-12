@@ -1,0 +1,8 @@
+{
+  "name": "Remix KasProyek — Laporan Kas \u0026 Reimbursement Google Docs",
+  "description": "Penyusun Laporan Pengeluaran Kas Proyek, Pengeluaran Mes, dan Rekap Total Reimbursement untuk ekspor langsung ke Google Docs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
