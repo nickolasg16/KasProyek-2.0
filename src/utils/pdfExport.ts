@@ -1,6 +1,15 @@
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 
+export function buildKbsFileName(projectCode: string, periodCode: string, latestExpenseDate: string): string {
+  const safePart = (value: string, fallback: string) =>
+    value.trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\\s+/g, ' ').replace(/^-+|-+$/g, '') || fallback;
+  const date = /^\\d{4}-\\d{2}-\\d{2}$/.test(latestExpenseDate)
+    ? latestExpenseDate.split('-').reverse().join('.')
+    : safePart(latestExpenseDate, 'TANPA-TANGGAL');
+  return `LAP KBS - ${safePart(projectCode.toUpperCase(), 'PROYEK')} - (${safePart(periodCode, 'PERIODE')}) - ${date}.pdf`;
+}
+
 export function buildPdfFileName(title: string): string {
   const clean = title
     .toLowerCase()
@@ -70,7 +79,7 @@ export async function downloadA4Pdf(
     throw new Error('Tidak ada lembar halaman A4 yang ditemukan untuk diunduh.');
   }
 
-  const fileName = buildPdfFileName(title);
+  const fileName = fileNameOverride || buildPdfFileName(title);
   onProgress?.(`Mempersiapkan ${sheets.length} halaman A4...`);
 
   const pdf = new jsPDF({
